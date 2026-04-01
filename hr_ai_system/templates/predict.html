@@ -1,0 +1,345 @@
+{% extends 'base.html' %}
+{% block title %}Predict Attrition{% endblock %}
+{% block page_title %}Employee Attrition Predictor{% endblock %}
+
+{% block content %}
+<style>
+    .predict-card {
+        background: var(--card-bg);
+        border-radius: 16px;
+        box-shadow: 0 1px 3px rgba(0,0,0,.06);
+        overflow: hidden;
+        opacity: 0;
+        animation: cardReveal 0.5s ease forwards;
+    }
+    @keyframes cardReveal {
+        from { opacity: 0; transform: translateY(16px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .predict-card .card-body { padding: 2rem; }
+    .predict-card .form-label {
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 0.4rem;
+    }
+    .predict-card .form-control,
+    .predict-card .form-select {
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        padding: 0.6rem 0.9rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .predict-card .form-control:focus,
+    .predict-card .form-select:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        outline: none;
+    }
+    .btn-predict {
+        padding: 0.75rem 2rem;
+        font-weight: 600;
+        border-radius: 10px;
+        border: none;
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        color: #fff;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-predict:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        color: #fff;
+    }
+    .btn-predict:disabled { opacity: 0.85; cursor: not-allowed; }
+    .btn-predict .spinner {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        border: 2px solid rgba(255,255,255,.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        vertical-align: -0.15em;
+        margin-right: 0.4rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Result modal */
+    .result-modal .modal-dialog { max-width: 420px; }
+    .result-modal .modal-content {
+        border: none;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0,0,0,.15);
+        overflow: hidden;
+    }
+    .result-modal .modal-body {
+        padding: 2rem 2rem 2.5rem;
+        text-align: center;
+    }
+    .result-modal .risk-badge {
+        display: inline-block;
+        padding: 0.5rem 1.25rem;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 1.25rem;
+        margin-bottom: 1rem;
+        animation: badgePop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .result-modal .risk-low { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; }
+    .result-modal .risk-medium { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; }
+    .result-modal .risk-high { background: linear-gradient(135deg, #dc2626, #b91c1c); color: #fff; }
+    .result-modal .risk-error { background: linear-gradient(135deg, #64748b, #475569); color: #fff; }
+    @keyframes badgePop {
+        from { opacity: 0; transform: scale(0.5); }
+        to { opacity: 1; transform: scale(1); }
+    }
+    .result-modal .probability-ring {
+        width: 120px;
+        height: 120px;
+        margin: 0 auto 1.25rem;
+        position: relative;
+    }
+    .result-modal .probability-ring svg {
+        transform: rotate(-90deg);
+        width: 100%;
+        height: 100%;
+    }
+    .result-modal .probability-ring .bg { stroke: #e2e8f0; }
+    .result-modal .probability-ring .fill {
+        stroke-linecap: round;
+        transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .result-modal .probability-value {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #0f172a;
+    }
+    .result-modal .result-message {
+        font-size: 1rem;
+        color: #64748b;
+        line-height: 1.5;
+        margin: 0;
+    }
+
+    .toast-msg {
+        position: fixed;
+        bottom: 1.5rem;
+        right: 1.5rem;
+        max-width: 360px;
+        padding: 1rem 1.25rem;
+        border-radius: 12px;
+        font-weight: 500;
+        box-shadow: 0 10px 40px rgba(0,0,0,.15);
+        z-index: 9999;
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .toast-msg.show {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    .toast-msg.success { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; }
+    .toast-msg.error { background: linear-gradient(135deg, #dc2626, #b91c1c); color: #fff; }
+</style>
+
+<div class="predict-card card border-0">
+  <div class="card-body">
+    <h4 class="mb-4 fw-bold" style="color:#0f172a;">Enter Employee Details</h4>
+
+    <form id="predictForm" class="row g-4">
+      {% csrf_token %}
+      <div class="col-md-6">
+        <label class="form-label">Satisfaction Level (0–1)</label>
+        <input name="satisfaction" type="number" step="0.01" min="0" max="1" class="form-control" required placeholder="e.g. 0.75">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Last Evaluation Score (0–1)</label>
+        <input name="evaluation" type="number" step="0.01" min="0" max="1" class="form-control" required placeholder="e.g. 0.65">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Number of Projects</label>
+        <input name="projects" type="number" min="1" class="form-control" required placeholder="e.g. 4">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Average Monthly Hours</label>
+        <input name="hours" type="number" class="form-control" required placeholder="e.g. 200">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Years at Company</label>
+        <input name="years" type="number" class="form-control" required placeholder="e.g. 3">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Work Accident</label>
+        <select name="accident" class="form-select">
+          <option value="No">No</option>
+          <option value="Yes">Yes</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Promotion in Last 5 Years</label>
+        <select name="promotion" class="form-select">
+          <option value="No">No</option>
+          <option value="Yes">Yes</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Department</label>
+        <select name="department" class="form-select" required>
+          <option value="IT">IT</option>
+          <option value="R&D">R&D</option>
+          <option value="Accounting">Accounting</option>
+          <option value="HR">HR</option>
+          <option value="Management">Management</option>
+          <option value="Marketing">Marketing</option>
+          <option value="Product Mng">Product Mng</option>
+          <option value="Sales">Sales</option>
+          <option value="Support">Support</option>
+          <option value="Technical">Technical</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Salary Level</label>
+        <select name="salary" class="form-select" required>
+          <option value="Low">Low</option>
+          <option value="Medium">Medium</option>
+          <option value="High">High</option>
+        </select>
+      </div>
+      <div class="col-12 text-end">
+        <button type="submit" id="predictBtn" class="btn btn-predict px-4">
+          <span class="btn-text">Predict Attrition Risk</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Result Modal -->
+<div class="modal fade result-modal" id="resultModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body">
+        <div id="resultBadge" class="risk-badge risk-low">—</div>
+        <div id="probabilityRing" class="probability-ring" style="display:none;">
+          <svg viewBox="0 0 36 36">
+            <path class="bg" stroke-width="3" fill="none" d="M18 2.5 a 15.5 15.5 0 0 1 0 31 a 15.5 15.5 0 0 1 0 -31"/>
+            <path id="probabilityStroke" class="fill" stroke-width="3" fill="none" stroke="#3b82f6" stroke-dasharray="97.3" stroke-dashoffset="97.3" d="M18 2.5 a 15.5 15.5 0 0 1 0 31 a 15.5 15.5 0 0 1 0 -31"/>
+          </svg>
+          <span id="probabilityValue" class="probability-value">0%</span>
+        </div>
+        <p id="resultMessage" class="result-message"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toastMsg" class="toast-msg" aria-live="polite"></div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  var form = document.getElementById('predictForm');
+  var btn = document.getElementById('predictBtn');
+  var btnText = btn ? btn.querySelector('.btn-text') : null;
+  var modalEl = document.getElementById('resultModal');
+  var resultBadge = document.getElementById('resultBadge');
+  var probabilityRing = document.getElementById('probabilityRing');
+  var probabilityStroke = document.getElementById('probabilityStroke');
+  var probabilityValue = document.getElementById('probabilityValue');
+  var resultMessage = document.getElementById('resultMessage');
+  var toastMsg = document.getElementById('toastMsg');
+
+  function setRing(pct, riskClass) {
+    var circumference = 97.3;
+    var offset = circumference - (pct / 100) * circumference;
+    probabilityStroke.setAttribute('stroke-dashoffset', offset);
+    if (riskClass === 'risk-low') probabilityStroke.setAttribute('stroke', '#16a34a');
+    else if (riskClass === 'risk-medium') probabilityStroke.setAttribute('stroke', '#f59e0b');
+    else probabilityStroke.setAttribute('stroke', '#dc2626');
+    probabilityValue.textContent = Math.round(pct) + '%';
+    probabilityRing.style.display = 'block';
+  }
+
+  function showResult(data, isError) {
+    var risk = (data && data.risk) ? data.risk : (isError ? 'Error' : '—');
+    var prob = (data && data.probability != null) ? data.probability : 0;
+    var msg = (data && data.message) ? data.message : (isError ? 'Something went wrong.' : '');
+
+    resultBadge.textContent = risk + (isError ? '' : ' Risk');
+    resultBadge.className = 'risk-badge ';
+    if (isError) resultBadge.className += 'risk-error';
+    else if (risk === 'Low') resultBadge.className += 'risk-low';
+    else if (risk === 'Medium') resultBadge.className += 'risk-medium';
+    else resultBadge.className += 'risk-high';
+
+    if (isError) {
+      probabilityRing.style.display = 'none';
+    } else {
+      setRing(prob, resultBadge.className);
+    }
+    resultMessage.textContent = msg;
+
+    var modal = new bootstrap.Modal(modalEl);
+    modal.show();
+  }
+
+  function showToast(message, type) {
+    if (!toastMsg) return;
+    toastMsg.textContent = message;
+    toastMsg.className = 'toast-msg ' + (type || 'success');
+    toastMsg.classList.add('show');
+    setTimeout(function() {
+      toastMsg.classList.remove('show');
+    }, 3000);
+  }
+
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    if (!btn || !btnText) return;
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+
+    btn.disabled = true;
+    btnText.innerHTML = '<span class="spinner"></span> Predicting...';
+
+    fetch("{% url 'predict_api' %}", {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '{{ csrf_token }}',
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: new FormData(form)
+    })
+    .then(function(res) {
+      return res.text().then(function(text) {
+        var data = {};
+        try { data = JSON.parse(text); } catch (_) {}
+        if (!res.ok) throw new Error(data.error || 'Prediction failed.');
+        return data;
+      });
+    })
+    .then(function(data) {
+      showToast('Prediction complete.', 'success');
+      showResult(data, false);
+    })
+    .catch(function(err) {
+      showToast(err.message || 'Request failed.', 'error');
+      showResult({ risk: 'Error', message: err.message || 'Something went wrong. Please try again.' }, true);
+    })
+    .finally(function() {
+      btn.disabled = false;
+      btnText.textContent = 'Predict Attrition Risk';
+    });
+  });
+})();
+</script>
+{% endblock %}

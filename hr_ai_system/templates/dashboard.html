@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+    .chart-box { height: 320px; }
+    .section-title {
+        font-weight: 700;
+        font-size: 1rem;
+        color: #0f172a;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid transparent;
+        border-image: linear-gradient(90deg, #3b82f6, transparent) 1;
+        display: inline-block;
+    }
+    .kpi-card {
+        background: var(--card-bg);
+        border-radius: 14px;
+        padding: 1.5rem;
+        text-align: center;
+        box-shadow: 0 1px 3px rgba(0,0,0,.06);
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+        opacity: 0;
+        animation: kpiReveal 0.5s ease forwards;
+    }
+    .kpi-card:nth-child(1) { animation-delay: 0.05s; }
+    .kpi-card:nth-child(2) { animation-delay: 0.1s; }
+    .kpi-card:nth-child(3) { animation-delay: 0.15s; }
+    .kpi-card:nth-child(4) { animation-delay: 0.2s; }
+    .kpi-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0,0,0,.1);
+    }
+    .kpi-card small {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.5rem;
+    }
+    .kpi-card h3 {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin: 0;
+        color: #0f172a;
+    }
+    .kpi-card.kpi-danger h3 { color: #dc2626; }
+    .kpi-card.kpi-warning h3 { color: #d97706; }
+    @keyframes kpiReveal {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .chart-card {
+        background: var(--card-bg);
+        border-radius: 14px;
+        padding: 1.25rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,.06);
+        opacity: 0;
+        animation: chartReveal 0.5s ease forwards;
+    }
+    .chart-card:nth-child(1) { animation-delay: 0.15s; }
+    .chart-card:nth-child(2) { animation-delay: 0.2s; }
+    .chart-card:nth-child(3) { animation-delay: 0.25s; }
+    .chart-card:nth-child(4) { animation-delay: 0.3s; }
+    .chart-card:nth-child(5) { animation-delay: 0.35s; }
+    .chart-card:nth-child(6) { animation-delay: 0.4s; }
+    @keyframes chartReveal {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .risk-table-wrap {
+        background: var(--card-bg);
+        border-radius: 14px;
+        padding: 1.5rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,.06);
+        margin-top: 1.5rem;
+        opacity: 0;
+        animation: chartReveal 0.5s ease 0.45s forwards;
+    }
+    .risk-table-wrap .table {
+        margin-bottom: 0;
+    }
+    .risk-table-wrap .table thead th {
+        font-weight: 700;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #64748b;
+        border-bottom: 2px solid #e2e8f0;
+        padding: 1rem 0.75rem;
+    }
+    .risk-table-wrap .table tbody tr {
+        transition: background 0.2s ease;
+    }
+    .risk-table-wrap .table tbody tr:hover {
+        background: #f8fafc;
+    }
+    .risk-table-wrap .table tbody td {
+        padding: 0.9rem 0.75rem;
+        vertical-align: middle;
+    }
+    .badge-risk {
+        padding: 0.35em 0.75em;
+        font-weight: 600;
+        font-size: 0.75rem;
+        border-radius: 8px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .badge-risk:hover { transform: scale(1.05); }
+    .badge-high { background: linear-gradient(135deg, #dc2626, #b91c1c); color: #fff; }
+    .badge-medium { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; }
+    .badge-low { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; }
+</style>
+
+<div class="container-fluid">
+    <!-- KPI -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="kpi-card">
+                <small>Total Employees</small>
+                <h3>{{ total }}</h3>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="kpi-card">
+                <small>Active</small>
+                <h3>{{ active }}</h3>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="kpi-card kpi-danger">
+                <small>Attrition</small>
+                <h3>{{ left }}</h3>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="kpi-card kpi-warning">
+                <small>Rate</small>
+                <h3>{{ rate }}%</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <div class="section-title">Attrition by Department</div>
+                <div class="chart-box"><canvas id="deptChart"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <div class="section-title">Salary Distribution</div>
+                <div class="chart-box"><canvas id="salaryChart"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <div class="section-title">Attrition vs Projects</div>
+                <div class="chart-box"><canvas id="projectChart"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <div class="section-title">Attrition Risk Levels</div>
+                <div class="chart-box"><canvas id="riskChart"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <div class="section-title">Key Attrition Drivers (Impact %)</div>
+                <div class="chart-box"><canvas id="factorChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Risk Table -->
+    <div class="risk-table-wrap">
+        <div class="section-title">Employee Risk Segmentation</div>
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Satisfaction</th>
+                    <th>Hours</th>
+                    <th>Projects</th>
+                    <th>Years</th>
+                    <th>Risk</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in risk_employees %}
+                <tr>
+                    <td>{{ emp.id }}</td>
+                    <td>{{ emp.satisfaction_level }}</td>
+                    <td>{{ emp.average_monthly_hours }}</td>
+                    <td>{{ emp.number_project }}</td>
+                    <td>{{ emp.time_spend_company }}</td>
+                    <td>
+                        {% if emp.satisfaction_level < 0.4 %}
+                            <span class="badge badge-risk badge-high">High</span>
+                        {% elif emp.satisfaction_level < 0.6 %}
+                            <span class="badge badge-risk badge-medium">Medium</span>
+                        {% else %}
+                            <span class="badge badge-risk badge-low">Low</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+const opt = { responsive: true, maintainAspectRatio: false };
+new Chart(document.getElementById('deptChart'), { type: 'bar', data: { labels: {{ dept_labels|safe }}, datasets: [{ data: {{ dept_left|safe }}, borderRadius: 8, backgroundColor: 'rgba(59, 130, 246, 0.7)' }] }, options: opt });
+new Chart(document.getElementById('salaryChart'), { type: 'doughnut', data: { labels: {{ salary_labels|safe }}, datasets: [{ data: {{ salary_counts|safe }}, backgroundColor: ['#3b82f6', '#10b981', '#f59e0b'] }] }, options: opt });
+new Chart(document.getElementById('projectChart'), { type: 'line', data: { labels: {{ proj_labels|safe }}, datasets: [{ data: {{ proj_left|safe }}, tension: 0.4, fill: true, borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)' }] }, options: opt });
+new Chart(document.getElementById('riskChart'), { type: 'bar', data: { labels: ['Low', 'Medium', 'High'], datasets: [{ data: {{ risk_counts|safe }}, borderRadius: 8, backgroundColor: ['#16a34a', '#f59e0b', '#dc2626'] }] }, options: opt });
+new Chart(document.getElementById('factorChart'), { type: 'radar', data: { labels: {{ factor_labels|safe }}, datasets: [{ data: {{ factor_values|safe }}, fill: true, borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.2)' }] }, options: { ...opt, scales: { r: { min: 0, max: 100 } } } });
+</script>
+{% endblock %}

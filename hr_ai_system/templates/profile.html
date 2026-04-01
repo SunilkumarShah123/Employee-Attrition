@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}Profile{% endblock %}
+{% block page_title %}User Profile{% endblock %}
+
+{% block content %}
+<style>
+    .profile-card {
+        background: var(--card-bg);
+        border-radius: 16px;
+        box-shadow: 0 1px 3px rgba(0,0,0,.06);
+        overflow: hidden;
+        opacity: 0;
+        animation: cardReveal 0.5s ease forwards;
+    }
+    @keyframes cardReveal {
+        from { opacity: 0; transform: translateY(16px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .profile-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.5rem 1.75rem;
+        border-bottom: 1px solid #f1f5f9;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .profile-avatar {
+        width: 90px;
+        height: 90px;
+        border-radius: 16px;
+        object-fit: cover;
+        border: 3px solid #e2e8f0;
+        transition: transform 0.2s ease;
+    }
+    .profile-avatar:hover { transform: scale(1.02); }
+    .profile-name { font-weight: 700; font-size: 1.35rem; color: #0f172a; margin-bottom: 0.25rem; }
+    .profile-role { color: #64748b; font-size: 0.9rem; }
+    .profile-info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 1.5rem;
+        padding: 1.5rem 1.75rem;
+    }
+    .profile-info-item {
+        padding: 1rem 1.25rem;
+        background: #f8fafc;
+        border-radius: 12px;
+        transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .profile-info-item:hover {
+        background: #f1f5f9;
+        transform: translateY(-2px);
+    }
+    .profile-info-item .label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #64748b;
+        margin-bottom: 0.35rem;
+    }
+    .profile-info-item .value { font-weight: 600; color: #0f172a; }
+    .btn-edit {
+        padding: 0.5rem 1.25rem;
+        font-weight: 600;
+        border-radius: 10px;
+        border: 2px solid #3b82f6;
+        color: #3b82f6;
+        background: transparent;
+        transition: all 0.2s ease;
+    }
+    .btn-edit:hover {
+        background: #3b82f6;
+        color: #fff;
+        transform: translateY(-1px);
+    }
+</style>
+
+<div class="profile-card card border-0">
+    <div class="card-body p-0">
+        <div class="profile-header">
+            <div class="d-flex align-items-center gap-3">
+                <img src="https://i.pravatar.cc/150?u=hr" alt="Profile" class="profile-avatar">
+                <div>
+                    <div class="profile-name">{{ request.user.username|default:"Clark" }}</div>
+                    <div class="profile-role">HR Manager • Human Resources</div>
+                </div>
+            </div>
+            <button class="btn btn-edit">Edit Profile</button>
+        </div>
+        <div class="profile-info-grid">
+            <div class="profile-info-item">
+                <div class="label">Email Address</div>
+                <div class="value">hr@company.com</div>
+            </div>
+            <div class="profile-info-item">
+                <div class="label">Phone Number</div>
+                <div class="value">+977-98XXXXXXX</div>
+            </div>
+            <div class="profile-info-item">
+                <div class="label">Employee ID</div>
+                <div class="value">HR-1024</div>
+            </div>
+            <div class="profile-info-item">
+                <div class="label">Department</div>
+                <div class="value">Human Resources</div>
+            </div>
+            <div class="profile-info-item">
+                <div class="label">Role</div>
+                <div class="value">HR Manager</div>
+            </div>
+            <div class="profile-info-item">
+                <div class="label">Last Login</div>
+                <div class="value">Today, 09:42 AM</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
